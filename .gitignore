@@ -1,0 +1,16 @@
+# DHS data must not be shared
+*.dta
+*.DTA
+*.zip
+*.sav
+*.sas7bdat
+BDIR81DT/
+BDPR81DT/
+# model output (large)
+results/
+*.rds
+*.csv
+*.exe
+.Rhistory
+.RData
+.Rproj.user/
