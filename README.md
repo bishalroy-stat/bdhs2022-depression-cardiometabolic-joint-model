@@ -56,4 +56,4 @@ Code: MIT licence (see `LICENSE`).
 
 ## Citation
 
-If you use this code, please cite the paper above and the archived release: [Zenodo DOI, added after the first release].
+If you use this code, please cite the paper above and this repository: https://github.com/bishalroy-stat/bdhs2022-depression-cardiometabolic-joint-model

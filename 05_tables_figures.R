@@ -2,7 +2,7 @@
 ## 05_tables_figures.R  -  all tables (Excel) and figures (PNG)
 ##   Main:  Table 1-2 (from 02), Table 3 coefficients, Table 4 correlations
 ##          (Table 4 = joint4 woman-level, partial-given-BMI and cluster-level correlations)
-##          Fig 1 flow chart, Fig 2 correlation matrices, Fig 3 forest plot, Fig S2 trace, Fig S3 sensitivity
+##          Fig 1 flow chart, Fig 2 forest plot, Fig 3 correlation matrices, Fig S2 trace, Fig S3 sensitivity
 ##          (all figures: results/figures/, as PDF + TIFF 600 dpi + PNG 600 dpi)
 ##   Supp:  S1 separate vs joint, S2 MCMC diagnostics + PPC, S3 priors, S4 weighted
 ## =====================================================================
@@ -17,7 +17,7 @@ flow <- readRDS(file.path(res_dir, "flow.rds"))
 obs  <- readRDS(file.path(res_dir, "ppc_observed.rds"))
 out_names <- c("Depressive symptoms (PHQ-9)", "BMI", "Blood pressure", "Glycaemic status")
 sd_lbmi <- sd(log(an$bmi))
-## readable covariate labels for Table 3 / Fig 3 (reference categories in the table note)
+## readable covariate labels for Table 3 / Fig 2 (reference categories in the table note)
 lab_cov <- function(x) {
   x <- sub("^I\\(age_c\\^2\\)$", "Age\u00b2 (centred at 30, per 10 years)", x)
   x <- sub("^age_c$", "Age (per 10 years, centred at 30)", x)
@@ -298,7 +298,7 @@ g1 <- ggplot() +
   theme(plot.margin = margin(4, 4, 4, 4))
 save_fig(g1, "Fig1_flow", 150, 28 * k)
 
-## ---- Fig 2: residual correlation matrices (woman level | cluster level) ---------------------
+## ---- Fig 3: residual correlation matrices (woman level | cluster level) ---------------------
 d4  <- F$joint4$draws
 ord <- c(1, 2, 3, 4)
 hm <- bind_rows(lapply(c("R_e", "R_u"), function(R) {
@@ -330,9 +330,9 @@ g2 <- ggplot(hm, aes(col, row)) +
                       panel.grid.major.x = element_blank(), legend.position = "bottom",
                       legend.key.width = unit(10, "mm"), legend.key.height = unit(2.5, "mm"),
                       strip.text = element_text(size = rel(1.05)))
-save_fig(g2, "Fig2_correlations", 174, 100)
+save_fig(g2, "Fig3_correlations", 174, 100)
 
-## ---- Fig 3: covariate effects (forest plot, grouped) ------------------------------------------
+## ---- Fig 2: covariate effects (forest plot, grouped) ------------------------------------------
 facet_lab <- setNames(c("PHQ-9\n(log IRR)", "BMI\n(SD log BMI)", "BP\n(probit)",
                         "Glucose\n(probit)"), out_names)
 grp_of <- function(x) dplyr::case_when(grepl("^Age", x) ~ "Age", grepl("^Education", x) ~ "Education",
@@ -362,7 +362,7 @@ g3 <- ggplot(fp, aes(mean, level)) +
                        axis.text.x = element_text(size = 5.5),
                        panel.spacing.x = unit(4, "mm"), panel.spacing.y = unit(1.5, "mm"),
                        panel.border = element_rect(fill = NA, colour = rule, linewidth = 0.3))
-save_fig(g3, "Fig3_forest", 174, 190)
+save_fig(g3, "Fig2_forest", 174, 190)
 
 ## ---- Fig S2: trace plots of woman-level correlations -----------------------------------------
 rv  <- sprintf("R_e[%d,%d]", c(2, 3, 4, 3, 4, 4), c(1, 1, 1, 2, 2, 3))
