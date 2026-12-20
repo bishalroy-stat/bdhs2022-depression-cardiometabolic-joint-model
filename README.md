@@ -58,3 +58,20 @@ Code: MIT licence (see `LICENSE`).
 ## Citation
 
 If you use this code, please cite the paper above and this repository: https://github.com/bishalroy-stat/bdhs2022-depression-cardiometabolic-joint-model
+
+## Output to manuscript mapping
+
+Excel sheets written by `05_tables_figures.R` and the tables and figures of Additional file 1:
+
+| Output | Additional file 1 |
+|---|---|
+| `02c_reviewer_checks.R` console output | Table S1 |
+| sheet `S3_prior_predictive` (from `04b_prior_predictive.R`) | Table S2 |
+| sheet `S3_prior_contraction` | Table S3 |
+| sheet `S2c_ICC` | Table S4 |
+| sheet `S2c_total_corr` | Table S5 |
+| sheet `S1a_sep_vs_joint_coef` | Table S6 |
+| sheet `S1b_PPC_sep_vs_joint` | Table S7 |
+| sheets `S2_diagnostics`, `S2b_PHQ_overdispersion` | Table S8 |
+| sheet `S3_S4_sensitivity_corr` | Table S9 |
+| `FigS1_trace`, `FigS2_ppc`, `FigS3_sensitivity_correlations` | Figs S1–S3 |

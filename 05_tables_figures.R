@@ -2,7 +2,7 @@
 ## 05_tables_figures.R  -  all tables (Excel) and figures (PNG)
 ##   Main:  Table 1-2 (from 02), Table 3 coefficients, Table 4 correlations
 ##          (Table 4 = joint4 woman-level, partial-given-BMI and cluster-level correlations)
-##          Fig 1 flow chart, Fig 2 forest plot, Fig 3 correlation matrices, Fig S2 trace, Fig S3 sensitivity
+##          Fig 1 flow chart, Fig 2 forest plot, Fig 3 correlation matrices, Fig S1 trace, Fig S2 PPC, Fig S3 sensitivity
 ##          (all figures: results/figures/, as PDF + TIFF 600 dpi + PNG 600 dpi)
 ##   Supp:  S1 separate vs joint, S2 MCMC diagnostics + PPC, S3 priors, S4 weighted
 ## =====================================================================
@@ -364,7 +364,7 @@ g3 <- ggplot(fp, aes(mean, level)) +
                        panel.border = element_rect(fill = NA, colour = rule, linewidth = 0.3))
 save_fig(g3, "Fig2_forest", 174, 190)
 
-## ---- Fig S2: trace plots of woman-level correlations -----------------------------------------
+## ---- Fig S1: trace plots of woman-level correlations -----------------------------------------
 rv  <- sprintf("R_e[%d,%d]", c(2, 3, 4, 3, 4, 4), c(1, 1, 1, 2, 2, 3))
 nm  <- setNames(sprintf("%s – %s", short4[c(1, 1, 1, 2, 2, 3)], short4[c(2, 3, 4, 3, 4, 4)]), rv)
 gS <- mcmc_trace(F$joint4$draws, pars = rv, size = 0.15, facet_args = list(ncol = 3, labeller = as_labeller(nm))) +
@@ -372,7 +372,7 @@ gS <- mcmc_trace(F$joint4$draws, pars = rv, size = 0.15, facet_args = list(ncol 
   guides(colour = guide_legend(override.aes = list(linewidth = 1))) +
   labs(x = "Post-warm-up iteration", y = "ρ") + theme_pub(7) +
   theme(legend.position = "bottom", panel.grid.major.x = element_blank())
-save_fig(gS, "FigS2_trace", 174, 100)
+save_fig(gS, "FigS1_trace", 174, 100)
 
 ## ---- Fig S3: woman-level correlations across sensitivity analyses ---------------------------
 mods <- intersect(c("joint4", "prior_wide", "prior_tight", "weighted", "phq_ordinal", "nonpregnant"), names(F))
@@ -396,7 +396,7 @@ gS3 <- ggplot(sv, aes(mean, model, colour = model)) +
   labs(x = "Woman-level residual correlation, posterior mean (95% CrI)", y = NULL) +
   theme_pub(7) + theme(panel.spacing = unit(3, "mm"))
 save_fig(gS3, "FigS3_sensitivity_correlations", 174, 95)
-## ---- Fig S1: posterior predictive checks, joint vs separate models ----------------------------
+## ---- Fig S2: posterior predictive checks, joint vs separate models ----------------------------
 ## Observed statistic (vertical line) vs posterior predictive mean and 95% interval from each model.
 ppc_lab <- c(mean_phq = "Mean PHQ-9 score", var_phq = "Variance of PHQ-9", p_phq0 = "PHQ-9 = 0 (%)",
              p_phq10 = "PHQ-9 \u2265 10 (%)", p_htn = "Hypertension (%)", p_dm = "Diabetes (%)",
@@ -430,6 +430,6 @@ gS1 <- ggplot(ppc_df, aes(mean, model)) +
                         "PHQ-9 = 0 and variance were added after the separate models were fitted (joint model only).")) +
   theme_pub(7) + theme(panel.spacing.x = unit(5, "mm"), panel.spacing.y = unit(2, "mm"),
                        strip.text = element_text(face = "bold", size = rel(0.95)))
-save_fig(gS1, "FigS1_ppc", 174, 150)
+save_fig(gS1, "FigS2_ppc", 174, 150)
 
 cat("All figures written to", fig_dir, "\n")
