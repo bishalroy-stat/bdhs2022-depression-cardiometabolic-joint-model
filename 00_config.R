@@ -7,8 +7,10 @@ proj_dir <- "E:/new joint model/2022"           # folder with BDIR81DT/ and BDPR
 code_dir <- proj_dir                              # where the .R and .stan files are
 res_dir  <- file.path(proj_dir, "results"); dir.create(res_dir, showWarnings = FALSE)
 
-## Survey weight used for the descriptive (weighted) tables. Script 01 prints all
-## weight-like variables; change this if a biomarker-specific weight exists.
+## Survey weight: women's weight v005. BDHS 2022 measured BP/glucose in a fixed
+## 8 of 45 households per cluster (FR386 sec 1.2/1.4), so the subsample weight is
+## v005 x constant; DHS releases no separate biomarker weight (Script 01 lists
+## weight-like variables). Scaling to mean 1 (make_stan_data) removes the constant.
 weight_var <- "v005"
 
 ## MCMC settings. TEST = TRUE runs a quick check on ~160 clusters first.

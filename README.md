@@ -39,6 +39,7 @@ This repository contains **no survey data**. The DHS Program does not allow its 
 | `01_data_prepare.R` | Merge IR and PR files, define outcomes and covariates, build the complete-case sample (flow numbers for Fig. 1) | < 1 min |
 | `02_descriptive.R` | Survey-weighted Tables 1–2, Rao–Scott tests | < 1 min |
 | `02b_overdispersion.R` | PHQ-9 overdispersion test and collinearity (GVIF) checks | < 1 min |
+| `02c_reviewer_checks.R` | Stratum check (v022 vs v023) and comparison of women with and without BP/glucose readings (Additional file 1: Table S9) | < 1 min |
 | `03_main_fit.R` | Joint model, separate models (correlations fixed at 0) and three-outcome model | ~2.5 h per model |
 | `03c_check_cluster_corr.R` | Checks of the cluster-level correlations and the long main refit (4 × 3,500 draws, 2,000 warm-up) | ~3 h |
 | `04_sensitivity.R` | Wide and tight priors, weighted pseudo-posterior, PHQ-9 as ordinal | ~2.5 h per model |
