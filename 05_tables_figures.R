@@ -238,7 +238,7 @@ save_fig <- function(p, name, width_mm, height_mm) {
          device = ragg::agg_png, bg = "white")
   cat("Saved", name, "(.pdf .tiff .png)\n")
 }
-cri_lab <- function(x) sprintf("%.2f\n(%.2f, %.2f)", mean(x), quantile(x, .025), quantile(x, .975))
+cri_lab <- function(x) gsub("-", "\u2212", sprintf("%.2f\n(%.2f, %.2f)", mean(x), quantile(x, .025), quantile(x, .975)))   # true minus sign
 
 ## ---- Fig 1: participant flow (STROBE) ------------------------------------------------------
 fl <- flow %>% mutate(drop = dplyr::lag(n) - n) %>% dplyr::filter(is.na(drop) | drop > 0)
@@ -315,7 +315,7 @@ hm <- bind_rows(lapply(c("R_e", "R_u"), function(R) {
                  level == "B  Cluster level" & short4[i] == "Glucose" & short4[j] == "PHQ-9" ~ "\u2020",
                  level == "A  Woman level (residual)" & short4[i] == "BMI" & short4[j] == "PHQ-9" ~ "\u2021",
                  TRUE ~ ""),
-               lab = paste0(lab, flag))
+               lab = paste0(sub("\n.*", "", lab), flag, "\n", sub("^[^\n]*\n", "", lab)))   # marker after the estimate, clear of the cell border
 lim <- 0.6
 g2 <- ggplot(hm, aes(col, row)) +
   geom_tile(aes(fill = pmax(pmin(rho, lim), -lim)), colour = "white", linewidth = 0.8) +
@@ -323,20 +323,20 @@ g2 <- ggplot(hm, aes(col, row)) +
   geom_text(aes(label = lab, fontface = ifelse(sig, "bold", "plain")), size = 2.5, lineheight = 0.9,
             family = base_family, colour = ink) +
   scale_fill_gradient2(low = div_lo, mid = div_mid, high = div_hi, midpoint = 0, limits = c(-lim, lim),
-                       breaks = seq(-0.6, 0.6, 0.3), labels = c("≤−0.6", "−0.3", "0", "0.3", "≥0.6"),
-                       name = "Posterior\nmean ρ") +
+                       breaks = seq(-0.6, 0.6, 0.3), labels = c("\u2264\u22120.6", "\u22120.3", "0", "0.3", "\u22650.6"),
+                       name = "Posterior\nmean \u03c1") +
 
   facet_wrap(~level) + coord_fixed() +
   guides(fill = guide_colourbar(title.position = "top", title.hjust = 0.5)) +
   labs(x = NULL, y = NULL,
        caption = paste0("Cells: posterior mean (95% credible interval). Outlined, bold cells: 95% CrI excludes 0.\n",
-                        "\u2020 Interval included 0 when PHQ-9 was modelled as ordinal; lower limit reached 0 in the survey-weighted analysis.\n",
+                        "\u2020 Interval included 0 when PHQ-9 was modelled as ordinal;\n   its lower limit reached 0 in the survey-weighted analysis.\n",
                         "\u2021 Interval included 0 in the survey-weighted analysis.")) +
   theme_pub(7) + theme(axis.line = element_blank(), axis.ticks = element_blank(),
                       panel.grid.major.x = element_blank(), legend.position = "bottom",
                       legend.key.width = unit(10, "mm"), legend.key.height = unit(2.5, "mm"),
                       strip.text = element_text(size = rel(1.05)))
-save_fig(g2, "Fig3_correlations", 174, 100)
+save_fig(g2, "Fig3_correlations", 174, 120)   # taller so cells fit labels with true minus signs
 
 ## ---- Fig 2: covariate effects (forest plot, grouped) ------------------------------------------
 facet_lab <- setNames(c("PHQ-9\n(log IRR)", "BMI\n(SD log BMI)", "BP\n(probit)",
