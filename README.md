@@ -2,7 +2,7 @@
 
 Code for the paper:
 
-> Roy B, Sutradhar B, Rahaman S, Hossain MS. *Residual correlations between depressive symptoms and cardiometabolic markers among ever-married women in Bangladesh: Bayesian joint modelling of the 2022 Demographic and Health Survey.* (submitted to BMC Public Health)
+> Roy B, Sutradhar B, Rahaman S, Hossain MS. *Residual correlations between depressive symptoms and cardiometabolic markers among ever-married women in Bangladesh: Bayesian joint modelling of the 2022 Demographic and Health Survey.*
 
 The model jointly analyses four outcomes for 4,875 ever-married women aged 18–49 years in 674 clusters:
 

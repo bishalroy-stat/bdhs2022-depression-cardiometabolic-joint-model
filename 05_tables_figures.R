@@ -195,7 +195,7 @@ add("S2_diagnostics", s2); add("S2b_PHQ_overdispersion", s2b); add("S2c_ICC", s2
 saveWorkbook(wb, file.path(res_dir, "tables_main_and_supplement.xlsx"), overwrite = TRUE)
 
 ## =====================================================================
-## FIGURES - publication style (BMC / Elsevier / PLOS compatible)
+## FIGURES - publication style (journal-ready)
 ##   One theme for every figure, colour-blind-safe colours, Arial/Helvetica,
 ##   sizes in mm for journal columns (single 85 mm, 1.5 col 120 mm, double 174 mm),
 ##   each figure saved as PDF (vector), TIFF (600 dpi, LZW) and PNG (600 dpi).
