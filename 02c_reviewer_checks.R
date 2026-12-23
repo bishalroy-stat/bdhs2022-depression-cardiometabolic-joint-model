@@ -20,7 +20,8 @@ cmp <- s3 %>%
 cat("n per group:\n"); print(table(cmp$group))
 des <- svydesign(ids = ~v021, strata = ~v023, weights = ~wt, data = cmp, nest = TRUE)
 
-vars <- c("edu", "wealth", "residence", "division", "parity_c", "working", "pregnant")
+vars <- c("edu", "wealth", "residence", "division", "parity_c", "working", "media",
+          "pregnant", "formerly", "muslim", "pregloss")   # all categorical model covariates
 out <- lapply(vars, function(v) {
   f <- as.formula(paste0("~", v))
   p <- svychisq(as.formula(paste0("~", v, "+group")), des)$p.value
