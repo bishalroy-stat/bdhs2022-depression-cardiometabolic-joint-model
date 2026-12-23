@@ -12,7 +12,7 @@ an <- an %>% mutate(
   bmi_grp   = cut(bmi, c(0, 18.5, 23, 27.5, 100), right = FALSE,
                   labels = c("Underweight (<18.5)", "Normal (18.5-22.9)", "Overweight (23-27.4)", "Obese (>=27.5)")),
   phq_grp   = cut(phq, c(-1, 4, 9, 27), labels = c("None/minimal (0-4)", "Mild (5-9)", "Moderate+ (>=10)")),
-  bp_lab    = factor(bp_cat, 1:3, c("Normal", "Pre-hypertension", "Hypertension")),
+  bp_lab    = factor(bp_cat, 1:3, c("Normal", "Prehypertension", "Hypertension")),
   dm_lab    = factor(dm_cat, 1:3, c("Normal", "Impaired fasting glucose", "Diabetes")),
   residence = factor(urban, 0:1, c("Rural", "Urban")),
   across(c(working, media, pregnant, formerly, muslim, pregloss), ~ factor(.x, 0:1, c("No", "Yes"))),
@@ -43,7 +43,7 @@ m <- svymean(~phq + bmi, des)
 cat("\nWeighted mean PHQ-9 =", round(coef(m)[1], 2), "| mean BMI =", round(coef(m)[2], 2), "\n")
 
 ## ---- Table 2: outcome prevalence by covariates ------------------------------
-## design-based Rao-Scott F test; p shown once per variable (first row)
+## design-based Rao-Scott second-order corrected chi-square test (F statistic); p shown once per variable (first row)
 fmt_p <- function(p) ifelse(is.na(p), "NA", ifelse(p < 0.001, "<0.001", sprintf("%.3f", p)))
 tab2 <- bind_rows(lapply(covs, function(v) {
   f <- as.formula(paste0("~", v))

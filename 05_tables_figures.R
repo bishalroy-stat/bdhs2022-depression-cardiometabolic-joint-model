@@ -23,6 +23,8 @@ lab_cov <- function(x) {
   x <- sub("^age_c$", "Age (per 10 years, centred at 30)", x)
   x <- sub("^edu", "Education: ", x); x <- sub("^wealth", "Wealth: ", x)
   x <- sub("^division", "Division: ", x); x <- sub("^parity_c", "Parity: ", x)
+  ## typographic labels to match the manuscript (factor levels in 01 stay "1-2"/"3+" so fitted column names still match)
+  x <- sub("^Parity: 1-2$", "Parity: 1\u20132", x); x <- sub("^Parity: 3\\+$", "Parity: \u22653", x)
   x <- dplyr::recode(x, urban = "Urban residence", working = "Currently working", media = "Mass-media exposure",
                      pregnant = "Currently pregnant", formerly = "Formerly married", muslim = "Muslim",
                      pregloss = "Ever had pregnancy loss")
@@ -309,7 +311,10 @@ hm <- bind_rows(lapply(c("R_e", "R_u"), function(R) {
     mutate(level = ifelse(R == "R_e", "A  Woman level (residual)", "B  Cluster level"))
 })) %>% mutate(level = factor(level, c("A  Woman level (residual)", "B  Cluster level")),
                row = factor(short4[i], rev(short4[2:4])), col = factor(short4[j], short4[1:3]),
-               flag = ifelse(level == "B  Cluster level" & short4[i] == "Glucose" & short4[j] == "PHQ-9", "†", ""),
+               flag = dplyr::case_when(   # markers match Table 4 footnotes
+                 level == "B  Cluster level" & short4[i] == "Glucose" & short4[j] == "PHQ-9" ~ "\u2020",
+                 level == "A  Woman level (residual)" & short4[i] == "BMI" & short4[j] == "PHQ-9" ~ "\u2021",
+                 TRUE ~ ""),
                lab = paste0(lab, flag))
 lim <- 0.6
 g2 <- ggplot(hm, aes(col, row)) +
@@ -325,7 +330,8 @@ g2 <- ggplot(hm, aes(col, row)) +
   guides(fill = guide_colourbar(title.position = "top", title.hjust = 0.5)) +
   labs(x = NULL, y = NULL,
        caption = paste0("Cells: posterior mean (95% credible interval). Outlined, bold cells: 95% CrI excludes 0.\n",
-                        "† Interval included 0 when PHQ-9 was modelled as an ordinal outcome (sensitivity analysis).")) +
+                        "\u2020 Interval included 0 when PHQ-9 was modelled as ordinal; lower limit reached 0 in the survey-weighted analysis.\n",
+                        "\u2021 Interval included 0 in the survey-weighted analysis.")) +
   theme_pub(7) + theme(axis.line = element_blank(), axis.ticks = element_blank(),
                       panel.grid.major.x = element_blank(), legend.position = "bottom",
                       legend.key.width = unit(10, "mm"), legend.key.height = unit(2.5, "mm"),
