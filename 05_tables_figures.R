@@ -253,8 +253,8 @@ main_text <- c("Ever-married women interviewed (IR)" = "Ever-married women inter
                "In households selected for BP/glucose testing" = "Women in households selected\nfor biomarker testing",
                "Aged 18-49" = "Aged 18–49 years",
                "Completed PHQ-9" = "Completed PHQ-9",
-               "BP and glucose measured" = "Blood pressure and\nfasting glucose measured",
-               "Fasted 8+ hours before glucose test" = "Fasted ≥ 8 hours",
+               "BP and glucose measured" = "Blood pressure and\nglucose measured",   # fasting filter is the next step
+               "Fasted 8+ hours before glucose test" = "Fasted \u2265 8 hours",
                "Complete data on all outcomes and covariates (ANALYTIC SAMPLE)" = "Analytic sample\n(complete outcome and covariate data)")
 ## stage of each kept step (PRISMA-style side bands)
 stage_of <- c("Ever-married women interviewed (IR)" = "Survey",
