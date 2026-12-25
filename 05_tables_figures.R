@@ -247,8 +247,16 @@ excl_text <- c("Ever-married women interviewed (IR)" = NA,
                "Aged 18-49" = "Aged 15–17 years\n(no biomarker measurement)",
                "Completed PHQ-9" = "PHQ-9 not completed",
                "BP and glucose measured" = "BP or glucose\nnot measured",
-               "Fasted 8+ hours before glucose test" = "Fasted < 8 hours",
-               "Complete data on all outcomes and covariates (ANALYTIC SAMPLE)" = "Missing BMI")
+               "Fasted 8+ hours before glucose test" = "Not fasted \u2265 8 hours\nat the glucose visit",
+               "Complete data on all outcomes and covariates (ANALYTIC SAMPLE)" = NA)
+## last exclusion box: name the variables that were actually missing (saved by 01)
+cc_miss <- attr(flow, "cc_missing")
+cc_lab  <- c(bmi = "BMI", phq = "PHQ-9", age_c = "age", edu = "education", wealth = "wealth", working = "employment",
+             media = "media exposure", pregnant = "pregnancy", formerly = "marital status", muslim = "religion",
+             pregloss = "pregnancy loss", parity_c = "parity", division = "division", urban = "residence")
+excl_text["Complete data on all outcomes and covariates (ANALYTIC SAMPLE)"] <-
+  if (length(cc_miss) == 0) "Missing data" else
+    paste0("Missing ", paste(ifelse(names(cc_miss) %in% names(cc_lab), cc_lab[names(cc_miss)], names(cc_miss)), collapse = ", "))
 main_text <- c("Ever-married women interviewed (IR)" = "Ever-married women interviewed\nBDHS 2022",
                "In households selected for BP/glucose testing" = "Women in households selected\nfor biomarker testing",
                "Aged 18-49" = "Aged 18–49 years",
@@ -311,11 +319,33 @@ hm <- bind_rows(lapply(c("R_e", "R_u"), function(R) {
     mutate(level = ifelse(R == "R_e", "A  Woman level (residual)", "B  Cluster level"))
 })) %>% mutate(level = factor(level, c("A  Woman level (residual)", "B  Cluster level")),
                row = factor(short4[i], rev(short4[2:4])), col = factor(short4[j], short4[1:3]),
-               flag = dplyr::case_when(   # markers match Table 4 footnotes
-                 level == "B  Cluster level" & short4[i] == "Glucose" & short4[j] == "PHQ-9" ~ "\u2020",
-                 level == "A  Woman level (residual)" & short4[i] == "BMI" & short4[j] == "PHQ-9" ~ "\u2021",
-                 TRUE ~ ""),
+               flag = "",
                lab = paste0(sub("\n.*", "", lab), flag, "\n", sub("^[^\n]*\n", "", lab)))   # marker after the estimate, clear of the cell border
+## robustness markers, computed from the sensitivity fits (not typed in): a cell whose 95% CrI
+## excludes 0 in the main model gets a marker if, in any sensitivity fit, the CrI rounded to
+## 2 decimals includes 0. The same table is printed for the Table 4 / Fig 3 footnotes.
+sens_lab <- c(prior_wide = "wide priors", prior_tight = "tight priors", weighted = "survey-weighted analysis",
+              phq_ordinal = "PHQ-9 modelled as ordinal", nonpregnant = "pregnant/postpartum women excluded")
+rob <- bind_rows(lapply(intersect(names(sens_lab), names(F)), function(m) bind_rows(lapply(c("R_e", "R_u"), function(R)
+  expand.grid(i = 1:4, j = 1:4) %>% dplyr::filter(i > j) %>% rowwise() %>%
+    mutate(x = list(F[[m]]$draws[[sprintf("%s[%d,%d]", R, i, j)]]), lo = round(quantile(x, .025), 2),
+           hi = round(quantile(x, .975), 2), R = R, model = m) %>% ungroup() %>% select(-x)))))
+main_sig <- hm %>% dplyr::filter(sig) %>% transmute(i, j, R = ifelse(grepl("^A", level), "R_e", "R_u"))
+lost <- rob %>% dplyr::semi_join(main_sig, by = c("i", "j", "R")) %>% dplyr::filter(lo <= 0, hi >= 0) %>%
+  group_by(R, i, j) %>% summarise(where = paste(sens_lab[model], collapse = "; "), .groups = "drop") %>%
+  arrange(R, desc(i), j)
+marks <- c("\u2020", "\u2021", "\u00a7", "\u00b6", "#", "**")[seq_len(nrow(lost))]
+lost$mark <- marks
+cat("\n#### Robustness of the main-model correlations whose 95% CrI excludes 0\n")
+cat("(cells whose CrI, rounded to 2 decimals, includes 0 in a sensitivity fit; use for Table 4 / Fig 3 footnotes)\n")
+print(as.data.frame(lost %>% mutate(level = ifelse(R == "R_e", "woman", "cluster"),
+                                    pair = paste(short4[j], "-", short4[i])) %>% select(mark, level, pair, where)))
+hm <- hm %>% mutate(R = ifelse(grepl("^A", level), "R_e", "R_u")) %>%
+  left_join(lost %>% select(R, i, j, mark), by = c("R", "i", "j")) %>%
+  mutate(flag = ifelse(is.na(mark), "", mark),
+         lab = paste0(sub("\n.*", "", lab), flag, "\n", sub("^[^\n]*\n", "", lab)))
+rob_caption <- if (nrow(lost)) paste(vapply(paste0(lost$mark, " 95% CrI included 0 with ", lost$where, "."),
+  function(t) paste(strwrap(t, 105, exdent = 3), collapse = "\n"), ""), collapse = "\n") else ""
 lim <- 0.6
 g2 <- ggplot(hm, aes(col, row)) +
   geom_tile(aes(fill = pmax(pmin(rho, lim), -lim)), colour = "white", linewidth = 0.8) +
@@ -330,8 +360,7 @@ g2 <- ggplot(hm, aes(col, row)) +
   guides(fill = guide_colourbar(title.position = "top", title.hjust = 0.5)) +
   labs(x = NULL, y = NULL,
        caption = paste0("Cells: posterior mean (95% credible interval). Outlined, bold cells: 95% CrI excludes 0.\n",
-                        "\u2020 Interval included 0 when PHQ-9 was modelled as ordinal;\n   its lower limit reached 0 in the survey-weighted analysis.\n",
-                        "\u2021 Interval included 0 in the survey-weighted analysis.")) +
+                        rob_caption)) +
   theme_pub(7) + theme(axis.line = element_blank(), axis.ticks = element_blank(),
                       panel.grid.major.x = element_blank(), legend.position = "bottom",
                       legend.key.width = unit(10, "mm"), legend.key.height = unit(2.5, "mm"),
@@ -431,9 +460,10 @@ gS1 <- ggplot(ppc_df, aes(mean, model)) +
   scale_x_continuous(breaks = scales::breaks_extended(n = 4), labels = scales::label_number(style_negative = "minus")) +
   facet_wrap(~stat, scales = "free_x", ncol = 2) +
   labs(x = "Posterior predictive mean (95% interval)", y = NULL,
-       caption = paste0("Red line: observed value in the analytic sample (n = 4,875).\n",
-                        "Open circle: observed value outside the 95% posterior predictive interval.\n",
-                        "PHQ-9 = 0 and variance were added after the separate models were fitted (joint model only).")) +
+       caption = paste0("Red line: observed value in the analytic sample (n = ", format(nrow(an), big.mark = ","), ").\n",
+                        "Open circle: observed value outside the 95% posterior predictive interval.",
+                        if (!any(F$sep4$summary$variable == "ppc_p_phq0"))
+                          "\nPHQ-9 = 0 and variance were added after the separate models were fitted (joint model only)." else "")) +
   theme_pub(7) + theme(panel.spacing.x = unit(5, "mm"), panel.spacing.y = unit(2, "mm"),
                        strip.text = element_text(face = "bold", size = rel(0.95)))
 save_fig(gS1, "FigS2_ppc", 174, 150)
