@@ -457,7 +457,8 @@ gS1 <- ggplot(ppc_df, aes(mean, model)) +
   geom_point(aes(colour = model, shape = covers), size = 1.6, stroke = 0.5, fill = "white") +
   scale_colour_manual(values = c(`Joint model` = col_main, `Separate models` = col_mute), guide = "none") +
   scale_shape_manual(values = c(`TRUE` = 16, `FALSE` = 21), guide = "none") +
-  scale_x_continuous(breaks = scales::breaks_extended(n = 4), labels = scales::label_number(style_negative = "minus")) +
+  scale_x_continuous(breaks = scales::breaks_extended(n = 4), labels = scales::label_number(style_negative = "minus"),
+                     expand = expansion(mult = 0.08)) +
   facet_wrap(~stat, scales = "free_x", ncol = 2) +
   labs(x = "Posterior predictive mean (95% interval)", y = NULL,
        caption = paste0("Red line: observed value in the analytic sample (n = ", format(nrow(an), big.mark = ","), ").\n",
@@ -465,7 +466,8 @@ gS1 <- ggplot(ppc_df, aes(mean, model)) +
                         if (!any(F$sep4$summary$variable == "ppc_p_phq0"))
                           "\nPHQ-9 = 0 and variance were added after the separate models were fitted (joint model only)." else "")) +
   theme_pub(7) + theme(panel.spacing.x = unit(5, "mm"), panel.spacing.y = unit(2, "mm"),
-                       strip.text = element_text(face = "bold", size = rel(0.95)))
+                       strip.text = element_text(face = "bold", size = rel(0.95)),
+                       plot.margin = margin(2, 6, 2, 2, "mm"))   # room for the last x-axis label
 save_fig(gS1, "FigS2_ppc", 174, 150)
 
 cat("All figures written to", fig_dir, "\n")
