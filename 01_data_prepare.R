@@ -2,6 +2,14 @@
 ## 01_data_prepare.R
 ## Merge women (IR) with biomarker records (PR), code outcomes and the
 ## 12 covariates, apply exclusions, save the analytic data + flow counts.
+## FASTING FIX (Dec 2026): BDHS 2022 records up to three glucose appointments
+## (sb260a-c permission, sb263a-c fasted 8+ h). Questionnaire Q263A-C (FR386,
+## Appendix F, p. 416): 8+ hours -> skip to 265 (test done); < 8 hours -> make the
+## next appointment; < 8 hours at the 3rd -> no test. So the single glucose reading
+## (sb267g, 'taken for 1 day only', FR386 sec 14.3) comes from the LAST appointment
+## with a fasting answer. Fasting status is taken from that appointment (c, else b,
+## else a), not from the first one only. Off-protocol pattern 1st = 8+ h, later
+## = < 8 h (n = 1) is excluded as not fasting (conservative).
 ## =====================================================================
 source("E:/new joint model/2022/00_config.R")
 sink(file.path(res_dir, "01_output.txt"), split = TRUE)
@@ -24,12 +32,14 @@ print(bind_rows(IR = ir_lab, PR = pr_lab, .id = "file") %>%
 ir_vars <- intersect(c("v001","v002","v003","v005","v021","v022","v023","v012","v024","v025","v106","v130",
                        "v190","v201","v213","v228","v501","v714","v157","v158","v159","sbpbg","sdist","mth22","mth24"),
                      ir_lab$var)
-pr_vars <- intersect(c("hv001","hv002","hvidx","hv005","ha40","wbp24","wbp25","wbp19","sb240","sb267g","sb263a"),
+pr_vars <- intersect(c("hv001","hv002","hvidx","hv005","ha40","wbp24","wbp25","wbp19","sb240","sb267","sb267g",
+               "sb260a","sb260b","sb260c","sb263a","sb263b","sb263c"),
                      pr_lab$var)
 z <- function(d) d %>% mutate(across(everything(), ~ as.numeric(zap_labels(.x))))
 ir <- z(read_dta(ir_file, col_select = all_of(ir_vars)))
 pr <- z(read_dta(pr_file, col_select = all_of(pr_vars)))
 if (!"v021" %in% names(ir)) ir$v021 <- ir$v001
+if (!"sb267" %in% names(pr)) pr$sb267 <- NA_real_   # glucose in mg/dL (holds the 994-996 codes)
 
 cat("\n#### v024 value labels (check division names):\n")
 print(attr(read_dta(ir_file, col_select = "v024")$v024, "labels"))
@@ -40,7 +50,10 @@ dat <- dat %>% mutate(
   phq   = mth22,
   sbp   = ifelse(wbp24 >= 900, NA, wbp24),
   dbp   = ifelse(wbp25 >= 900, NA, wbp25),
-  fpg   = ifelse(sb267g >= 900, NA, sb267g),
+  ## glucose: NA for the not-measured codes 994-996, whether they sit in sb267 (mg/dL) or in sb267g;
+  ## a code converted to mmol/L (994 / 18 = 55.2) would otherwise pass as a valid reading.
+  ## HemoCue 201 RT measures 0-33.3 mmol/L; anything outside is set to NA (01b prints how many).
+  fpg   = ifelse(sb267g >= 900 | (!is.na(sb267) & sb267 >= 900) | sb267g <= 0 | sb267g > 33.3, NA, sb267g),
   bmi   = ifelse(ha40 >= 9000, NA, ha40 / 100),
   bpmed = as.integer(wbp19 %in% 1),
   dmmed = as.integer(sb240 %in% 1),
@@ -50,7 +63,11 @@ dat <- dat %>% mutate(
   dm_cat = case_when(is.na(fpg) ~ NA_real_,
                      fpg >= 7.0 | dmmed == 1 ~ 3,
                      fpg >= 6.1 ~ 2, TRUE ~ 1),
-  fasting = sb263a %in% 1
+  ## appointment whose fasting answer goes with the glucose reading: the last one answered
+  fast_appt = case_when(!is.na(sb263c) ~ 3L, !is.na(sb263b) ~ 2L, !is.na(sb263a) ~ 1L, TRUE ~ NA_integer_),
+  fast_last = case_when(fast_appt == 3L ~ sb263c, fast_appt == 2L ~ sb263b, fast_appt == 1L ~ sb263a),
+  fasting   = fast_last %in% 1,
+  fasting_first_only = sb263a %in% 1          # old rule, kept only for the comparison printed below
 )
 
 ## ---- covariates -----------------------------------------------------------
@@ -87,6 +104,7 @@ model_vars <- c("phq", "bmi", "bp_cat", "dm_cat",                               
 cat("\n#### Missing values among fasting women (before the complete-case filter)\n")
 print(colSums(is.na(s5[model_vars])))
 s6 <- s5 %>% filter(if_all(all_of(model_vars), ~ !is.na(.x)))
+cc_missing <- colSums(is.na(s5[model_vars])); cc_missing <- cc_missing[cc_missing > 0]
 flow <- tibble(step = c("Ever-married women interviewed (IR)",
                         "In households selected for BP/glucose testing",
                         "Aged 18-49",
@@ -96,11 +114,16 @@ flow <- tibble(step = c("Ever-married women interviewed (IR)",
                         "Complete data on all outcomes and covariates (ANALYTIC SAMPLE)"),
                n = c(nrow(s0), nrow(s1), nrow(s2), nrow(s3), nrow(s4), nrow(s5), nrow(s6)))
 cat("\n#### Sample flow\n"); print(flow)
+cat("\n#### Fasting appointment used (women with BP + glucose, before the fasting filter)\n")
+print(with(s4, table(appointment = fast_appt, fasted_8h = fast_last, useNA = "ifany")))
+cat("\n#### Old rule (sb263a only) vs new rule (last appointment)\n")
+print(with(s4, table(old_sb263a = fasting_first_only, new_last_appt = fasting)))
 an <- s6
 cat("\nFINAL analytic n =", nrow(an), "| clusters =", n_distinct(an$v001),
     "| any missing left:", sum(!complete.cases(an[model_vars])), "\n")
 
 saveRDS(an, file.path(res_dir, "analytic.rds"))
 saveRDS(s4, file.path(res_dir, "biomarker_all.rds"))       # before fasting filter (for 1 line in Methods)
+attr(flow, "cc_missing") <- cc_missing        # used by 05 to label the last exclusion box of Fig 1
 saveRDS(flow, file.path(res_dir, "flow.rds"))
 sink()
